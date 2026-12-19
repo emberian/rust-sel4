@@ -108,9 +108,7 @@ impl TranslationTableObjectType {
             match self {
                 Self::PageTable => u32_into_usize(sys::seL4_PageTableIndexBits),
                 #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
-                Self::VSpace => {
-                    u32_into_usize(sys::seL4_VSpaceBits) - u32_into_usize(sys::seL4_PageTableEntryBits)
-                }
+                Self::VSpace => u32_into_usize(sys::seL4_VSpaceIndexBits),
             }
         }
     }
