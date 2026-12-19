@@ -40,7 +40,7 @@ impl ObjectTypeRISCV {
                 #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
                 Self::VCpu => sys::_object::seL4_RISCV_VCPUObject,
                 #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
-                Self::VSpace => sys::_object::seL4_RISCV_VSpaceObject,
+                Self::VSpace => sys::_mode_object::seL4_RISCV_VSpaceObject,
             }
         }
     }
