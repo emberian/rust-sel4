@@ -17,6 +17,9 @@ declare_fault_newtype!(VmFault, seL4_Fault_VMFault);
 #[sel4_cfg(KERNEL_MCS)]
 declare_fault_newtype!(Timeout, seL4_Fault_Timeout);
 
+#[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+declare_fault_newtype!(VCpuFault, seL4_Fault_VCPUFault);
+
 #[sel4_cfg_enum]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fault {
@@ -27,6 +30,8 @@ pub enum Fault {
     VmFault(VmFault),
     #[sel4_cfg(KERNEL_MCS)]
     Timeout(Timeout),
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    VCpuFault(VCpuFault),
 }
 
 impl Fault {
@@ -46,6 +51,10 @@ impl Fault {
                 sys::seL4_Fault_Splayed::VMFault(inner) => Self::VmFault(VmFault::from_inner(inner)),
                 #[sel4_cfg(KERNEL_MCS)]
                 sys::seL4_Fault_Splayed::Timeout(inner) => Self::Timeout(Timeout::from_inner(inner)),
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                sys::seL4_Fault_Splayed::VCPUFault(inner) => {
+                    Self::VCpuFault(VCpuFault::from_inner(inner))
+                }
             }
         }
     }

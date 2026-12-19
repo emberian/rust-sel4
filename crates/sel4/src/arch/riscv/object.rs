@@ -22,6 +22,10 @@ pub enum ObjectTypeRISCV {
     PageTable,
     #[sel4_cfg(any(PT_LEVELS = "3", PT_LEVELS = "4"))]
     GigaPage,
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    VCpu,
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    VSpace,
 }
 
 impl ObjectTypeRISCV {
@@ -33,6 +37,10 @@ impl ObjectTypeRISCV {
                 #[sel4_cfg(any(PT_LEVELS = "3", PT_LEVELS = "4"))]
                 Self::GigaPage => sys::_mode_object::seL4_RISCV_Giga_Page,
                 Self::PageTable => sys::_object::seL4_RISCV_PageTableObject,
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VCpu => sys::_object::seL4_RISCV_VCPUObject,
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VSpace => sys::_object::seL4_RISCV_VSpaceObject,
             }
         }
     }
@@ -46,6 +54,12 @@ pub enum ObjectBlueprintRiscV {
     #[sel4_cfg(any(PT_LEVELS = "3", PT_LEVELS = "4"))]
     GigaPage,
     PageTable,
+    /// A vCPU, under the hypervisor extension.
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    VCpu,
+    /// A G-stage root translation table (16 KiB for Sv39x4), under the hypervisor extension.
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    VSpace,
 }
 
 impl ObjectBlueprintRiscV {
@@ -57,6 +71,10 @@ impl ObjectBlueprintRiscV {
                 #[sel4_cfg(any(PT_LEVELS = "3", PT_LEVELS = "4"))]
                 Self::GigaPage => ObjectTypeRISCV::GigaPage,
                 Self::PageTable => ObjectTypeRISCV::PageTable,
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VCpu => ObjectTypeRISCV::VCpu,
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VSpace => ObjectTypeRISCV::VSpace,
             }
         }
     }
@@ -69,6 +87,10 @@ impl ObjectBlueprintRiscV {
                 #[sel4_cfg(any(PT_LEVELS = "3", PT_LEVELS = "4"))]
                 Self::GigaPage => u32_into_usize(sys::seL4_HugePageBits),
                 Self::PageTable => u32_into_usize(sys::seL4_PageTableBits),
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VCpu => u32_into_usize(sys::seL4_VCPUBits),
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VSpace => u32_into_usize(sys::seL4_VSpaceBits),
             }
         }
     }

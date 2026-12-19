@@ -4,16 +4,52 @@
 // SPDX-License-Identifier: MIT
 //
 
+use sel4_config::sel4_cfg;
+
 use crate::{
     AbsoluteCPtr, Cap, CapRights, CapTypeForFrameObject, Error, InvocationContext, Result,
     TranslationTableObjectType, VmAttributes, Word, cap::*, cap_type,
 };
 
+#[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+use crate::VCpuReg;
+
+#[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+impl<C: InvocationContext> VCpu<C> {
+    /// Corresponds to `seL4_RISCV_VCPU_SetTCB`.
+    pub fn vcpu_set_tcb(self, tcb: Tcb) -> Result<()> {
+        Error::wrap(self.invoke(|cptr, ipc_buffer| {
+            ipc_buffer
+                .inner_mut()
+                .seL4_RISCV_VCPU_SetTCB(cptr.bits(), tcb.bits())
+        }))
+    }
+
+    /// Corresponds to `seL4_RISCV_VCPU_ReadRegs`.
+    pub fn vcpu_read_regs(self, field: VCpuReg) -> Result<Word> {
+        let res = self.invoke(|cptr, ipc_buffer| {
+            ipc_buffer
+                .inner_mut()
+                .seL4_RISCV_VCPU_ReadRegs(cptr.bits(), field.into_sys().into())
+        });
+        Error::or(res.error, res.value)
+    }
+
+    /// Corresponds to `seL4_RISCV_VCPU_WriteRegs`.
+    pub fn vcpu_write_regs(self, field: VCpuReg, value: Word) -> Result<()> {
+        Error::wrap(self.invoke(|cptr, ipc_buffer| {
+            ipc_buffer
+                .inner_mut()
+                .seL4_RISCV_VCPU_WriteRegs(cptr.bits(), field.into_sys().into(), value)
+        }))
+    }
+}
+
 impl<T: CapTypeForFrameObject, C: InvocationContext> Cap<T, C> {
     /// Corresponds to `seL4_RISCV_Page_Map`.
     pub fn frame_map(
         self,
-        page_table: PageTable,
+        vspace: VSpace,
         vaddr: usize,
         rights: CapRights,
         attrs: VmAttributes,
@@ -21,7 +57,7 @@ impl<T: CapTypeForFrameObject, C: InvocationContext> Cap<T, C> {
         Error::wrap(self.invoke(|cptr, ipc_buffer| {
             ipc_buffer.inner_mut().seL4_RISCV_Page_Map(
                 cptr.bits(),
-                page_table.bits(),
+                vspace.bits(),
                 vaddr.try_into().unwrap(),
                 rights.into_inner(),
                 attrs.into_inner(),
@@ -53,7 +89,7 @@ impl<T: CapTypeForFrameObject, C: InvocationContext> Cap<T, C> {
 }
 
 impl<C: InvocationContext> PageTable<C> {
-    pub fn page_table_map(self, vspace: PageTable, vaddr: usize, attr: VmAttributes) -> Result<()> {
+    pub fn page_table_map(self, vspace: VSpace, vaddr: usize, attr: VmAttributes) -> Result<()> {
         Error::wrap(self.invoke(|cptr, ipc_buffer| {
             ipc_buffer.inner_mut().seL4_RISCV_PageTable_Map(
                 cptr.bits(),
@@ -73,10 +109,16 @@ impl<C: InvocationContext> UnspecifiedIntermediateTranslationTable<C> {
         vaddr: usize,
         attr: VmAttributes,
     ) -> Result<()> {
-        match ty {
-            TranslationTableObjectType::PageTable => self
-                .cast::<cap_type::PageTable>()
-                .page_table_map(vspace, vaddr, attr),
+        sel4_config::sel4_cfg_wrap_match! {
+            match ty {
+                TranslationTableObjectType::PageTable => self
+                    .cast::<cap_type::PageTable>()
+                    .page_table_map(vspace, vaddr, attr),
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                TranslationTableObjectType::VSpace => {
+                    panic!("a VSpace root is not an intermediate translation table")
+                }
+            }
         }
     }
 }
@@ -119,7 +161,7 @@ impl<C: InvocationContext> AsidControl<C> {
 
 impl<C: InvocationContext> AsidPool<C> {
     /// Corresponds to `seL4_RISCV_ASIDPool_Assign`.
-    pub fn asid_pool_assign(self, vspace: PageTable) -> Result<()> {
+    pub fn asid_pool_assign(self, vspace: VSpace) -> Result<()> {
         Error::wrap(self.invoke(|cptr, ipc_buffer| {
             ipc_buffer
                 .inner_mut()

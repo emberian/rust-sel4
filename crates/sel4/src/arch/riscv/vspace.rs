@@ -82,32 +82,63 @@ impl CapTypeForFrameObjectOfFixedSize for cap_type::GigaPage {
 // // //
 
 /// Translation table object types for this kernel configuration.
+#[sel4_config::sel4_cfg_enum]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum TranslationTableObjectType {
     PageTable,
+    /// The G-stage root under the hypervisor extension: the x4 variant of the
+    /// paging mode, with two more index bits than a page table.
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    VSpace,
 }
 
 impl TranslationTableObjectType {
     pub const fn blueprint(&self) -> ObjectBlueprint {
-        ObjectBlueprint::Arch(ObjectBlueprintRiscV::PageTable)
+        sel4_cfg_wrap_match! {
+            match self {
+                Self::PageTable => ObjectBlueprint::Arch(ObjectBlueprintRiscV::PageTable),
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VSpace => ObjectBlueprint::Arch(ObjectBlueprintRiscV::VSpace),
+            }
+        }
     }
 
     pub const fn index_bits(&self) -> usize {
-        u32_into_usize(sys::seL4_PageTableIndexBits)
+        sel4_cfg_wrap_match! {
+            match self {
+                Self::PageTable => u32_into_usize(sys::seL4_PageTableIndexBits),
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                Self::VSpace => {
+                    u32_into_usize(sys::seL4_VSpaceBits) - u32_into_usize(sys::seL4_PageTableEntryBits)
+                }
+            }
+        }
     }
 
     pub const fn from_level(level: usize) -> Option<Self> {
-        if level < vspace_levels::NUM_LEVELS {
-            Some(Self::PageTable)
-        } else {
-            None
+        if level >= vspace_levels::NUM_LEVELS {
+            return None;
         }
+        sel4_config::sel4_cfg_if! {
+            if #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)] {
+                if level == 0 {
+                    return Some(Self::VSpace);
+                }
+            }
+        }
+        Some(Self::PageTable)
     }
 }
 
 impl CapTypeForTranslationTableObject for cap_type::PageTable {
     const TRANSLATION_TABLE_OBJECT_TYPE: TranslationTableObjectType =
         TranslationTableObjectType::PageTable;
+}
+
+#[sel4_config::sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+impl CapTypeForTranslationTableObject for cap_type::VSpace {
+    const TRANSLATION_TABLE_OBJECT_TYPE: TranslationTableObjectType =
+        TranslationTableObjectType::VSpace;
 }
 
 pub mod vspace_levels {

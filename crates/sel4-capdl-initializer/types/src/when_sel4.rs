@@ -26,7 +26,7 @@ impl<D: Archive> ArchivedObject<D> {
                     size_bits: obj.size_bits.into(),
                 },
                 ArchivedObject::Tcb(_) => ObjectBlueprint::Tcb,
-                #[sel4_cfg(any(all(ARCH_ARM, ARM_HYPERVISOR_SUPPORT), all(ARCH_X86_64, VTX)))]
+                #[sel4_cfg(any(all(ARCH_ARM, ARM_HYPERVISOR_SUPPORT), all(ARCH_RISCV, RISCV_HYPERVISOR_SUPPORT), all(ARCH_X86_64, VTX)))]
                 ArchivedObject::VCpu => sel4::ObjectBlueprintArch::VCpu.into(),
                 ArchivedObject::Frame(obj) => sel4::FrameObjectType::from_bits(obj.size_bits.into()).unwrap().blueprint(),
                 #[sel4_cfg(ARCH_AARCH64)]
@@ -47,10 +47,20 @@ impl<D: Archive> ArchivedObject<D> {
                         sel4::ObjectBlueprintArch::PT.into()
                     }
                 }
-                #[sel4_cfg(ARCH_RISCV)]
+                #[sel4_cfg(all(ARCH_RISCV, not(RISCV_HYPERVISOR_SUPPORT)))]
                 ArchivedObject::PageTable(_obj) => {
                     // assert!(obj.level.is_none()); // sanity check // TODO
                     sel4::ObjectBlueprintArch::PageTable.into()
+                }
+                // Under the hypervisor extension a root is a G-stage root, a
+                // larger object than a page table.
+                #[sel4_cfg(all(ARCH_RISCV, RISCV_HYPERVISOR_SUPPORT))]
+                ArchivedObject::PageTable(obj) => {
+                    if obj.is_root {
+                        sel4::ObjectBlueprintArch::VSpace.into()
+                    } else {
+                        sel4::ObjectBlueprintArch::PageTable.into()
+                    }
                 }
                 #[sel4_cfg(all(ARCH_X86_64, VTX))]
                 ArchivedObject::PageTable(obj) => {

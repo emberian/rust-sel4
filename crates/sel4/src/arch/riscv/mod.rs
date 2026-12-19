@@ -10,6 +10,16 @@ mod user_context;
 mod vm_attributes;
 mod vspace;
 
+sel4_config::sel4_cfg_if! {
+    if #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)] {
+        mod vcpu_reg;
+    }
+}
+
+// HACK for rustfmt
+#[cfg(false)]
+mod vcpu_reg;
+
 pub(crate) mod fault;
 
 pub(crate) mod top_level {
@@ -20,6 +30,9 @@ pub(crate) mod top_level {
         vm_attributes::VmAttributes,
         vspace::{FrameObjectType, TranslationTableObjectType},
     };
+
+    #[sel4_config::sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    pub use super::vcpu_reg::VCpuReg;
 }
 
 pub(crate) use vspace::vspace_levels;
@@ -49,6 +62,20 @@ pub(crate) mod cap_type_arch {
         ObjectBlueprintArch
     });
 
+    #[sel4_config::sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    declare_cap_type_for_object_of_fixed_size! {
+        /// Corresponds to `seL4_RISCV_VCPU`.
+        VCpu { ObjectTypeArch, ObjectBlueprintArch }
+    }
+
+    #[sel4_config::sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    declare_cap_type_for_object_of_fixed_size! {
+        /// Corresponds to `seL4_RISCV_VSpaceObject`: under the hypervisor extension a
+        /// VSpace root is a G-stage root of `seL4_VSpaceBits`, distinct from a page table.
+        VSpace { ObjectTypeArch, ObjectBlueprintArch }
+    }
+
+    #[sel4_config::sel4_cfg(not(RISCV_HYPERVISOR_SUPPORT))]
     pub type VSpace = PageTable;
     pub type Granule = _4kPage;
 }
@@ -63,4 +90,7 @@ pub(crate) mod cap_arch {
     declare_cap_alias!(GigaPage);
 
     declare_cap_alias!(PageTable);
+
+    #[sel4_config::sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    declare_cap_alias!(VCpu);
 }
