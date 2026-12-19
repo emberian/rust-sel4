@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: MIT
 //
 
+use sel4_config::sel4_cfg;
+
 use crate::{Word, newtype_methods, sys};
 
 /// Corresponds to `seL4_UserContext`.
@@ -27,6 +29,18 @@ impl UserContext {
 
     pub fn sp_mut(&mut self) -> &mut Word {
         &mut self.0.sp
+    }
+
+    /// The thread's `sstatus`. A thread bound to a vCPU chooses its guest hart's privilege with
+    /// SPP (bit 8): set for VS-mode, clear for VU-mode.
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    pub fn sstatus(&self) -> &Word {
+        &self.0.sstatus
+    }
+
+    #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+    pub fn sstatus_mut(&mut self) -> &mut Word {
+        &mut self.0.sstatus
     }
 
     pub fn gpr_a(&self, ix: usize) -> &Word {

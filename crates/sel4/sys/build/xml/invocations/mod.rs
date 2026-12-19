@@ -42,6 +42,16 @@ pub fn generate_rust(
         interfaces.extend(api.interfaces);
     }
 
+    // The last member of RISC-V's seL4_UserContext exists only with the hypervisor extension. The
+    // kernel's own stub generator truncates the member list too.
+    if !sel4_cfg_bool!(RISCV_HYPERVISOR_SUPPORT) {
+        for s in structs.iter_mut() {
+            if s.name == "seL4_UserContext" {
+                s.members.retain(|member| member != "sstatus");
+            }
+        }
+    }
+
     let invocation_labels = {
         let mut acc = vec!["InvalidInvocation".to_owned()];
         for interface in interfaces.iter() {

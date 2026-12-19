@@ -24,7 +24,6 @@ pub enum VCpuReg {
     SENVCFG = sys::seL4_VCPUReg::seL4_VCPUReg_SENVCFG,
     TIMECMP = sys::seL4_VCPUReg::seL4_VCPUReg_TIMECMP,
     TIMEDELTA = sys::seL4_VCPUReg::seL4_VCPUReg_TIMEDELTA,
-    PRIV = sys::seL4_VCPUReg::seL4_VCPUReg_PRIV,
 }
 
 impl VCpuReg {
