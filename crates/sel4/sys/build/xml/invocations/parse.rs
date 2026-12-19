@@ -19,7 +19,13 @@ pub struct Api {
 #[derive(Debug)]
 pub struct Struct {
     pub name: String,
-    pub members: Vec<String>,
+    pub members: Vec<Member>,
+}
+
+#[derive(Debug)]
+pub struct Member {
+    pub name: String,
+    pub condition: Option<Condition>,
 }
 
 #[derive(Debug)]
@@ -89,7 +95,7 @@ impl Struct {
         for child in e.children.iter().filter_map(XMLNode::as_element) {
             match child.name.as_str() {
                 "member" => {
-                    members.push(child.attributes.get("name").unwrap().to_owned());
+                    members.push(Member::parse(child));
                 }
                 _ => {
                     panic!();
@@ -99,6 +105,27 @@ impl Struct {
         Self {
             name: e.attributes.get("name").unwrap().to_owned(),
             members,
+        }
+    }
+}
+
+impl Member {
+    fn parse(e: &Element) -> Self {
+        let mut condition = None;
+        for child in e.children.iter().filter_map(XMLNode::as_element) {
+            match child.name.as_str() {
+                "condition" => {
+                    assert!(condition.is_none());
+                    condition = Some(Condition::parse(child));
+                }
+                _ => {
+                    panic!();
+                }
+            }
+        }
+        Self {
+            name: e.attributes.get("name").unwrap().to_owned(),
+            condition,
         }
     }
 }
