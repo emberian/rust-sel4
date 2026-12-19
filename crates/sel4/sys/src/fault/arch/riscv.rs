@@ -46,6 +46,7 @@ impl seL4_Fault {
                     }
                     .unsplay()
                 }
+                #[sel4_cfg(not(RISCV_HYPERVISOR_SUPPORT))]
                 seL4_Fault_tag::seL4_Fault_VMFault => {
                     assert!(length == seL4_VMFault_Msg::seL4_VMFault_Length);
                     seL4_Fault_VMFault_Unpacked {
@@ -53,6 +54,27 @@ impl seL4_Fault {
                         Addr: f(seL4_VMFault_Msg::seL4_VMFault_Addr),
                         PrefetchFault: f(seL4_VMFault_Msg::seL4_VMFault_PrefetchFault),
                         FSR: f(seL4_VMFault_Msg::seL4_VMFault_FSR),
+                    }
+                    .unsplay()
+                }
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                seL4_Fault_tag::seL4_Fault_VMFault => {
+                    assert!(length == seL4_VMFault_Msg::seL4_VMFault_Length);
+                    seL4_Fault_VMFault_Unpacked {
+                        IP: f(seL4_VMFault_Msg::seL4_VMFault_IP),
+                        Addr: f(seL4_VMFault_Msg::seL4_VMFault_Addr),
+                        PrefetchFault: f(seL4_VMFault_Msg::seL4_VMFault_PrefetchFault),
+                        FSR: f(seL4_VMFault_Msg::seL4_VMFault_FSR),
+                        Instruction: f(seL4_VMFault_Msg::seL4_VMFault_Instruction),
+                    }
+                    .unsplay()
+                }
+                #[sel4_cfg(RISCV_HYPERVISOR_SUPPORT)]
+                seL4_Fault_tag::seL4_Fault_VCPUFault => {
+                    assert!(length == seL4_VCPUFault_Msg::seL4_VCPUFault_Length);
+                    seL4_Fault_VCPUFault_Unpacked {
+                        cause: f(seL4_VCPUFault_Msg::seL4_VCPUFault_Cause),
+                        data: f(seL4_VCPUFault_Msg::seL4_VCPUFault_Data),
                     }
                     .unsplay()
                 }

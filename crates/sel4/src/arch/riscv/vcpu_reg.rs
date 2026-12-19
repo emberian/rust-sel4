@@ -20,7 +20,10 @@ pub enum VCpuReg {
     STVAL = sys::seL4_VCPUReg::seL4_VCPUReg_STVAL,
     SIP = sys::seL4_VCPUReg::seL4_VCPUReg_SIP,
     SATP = sys::seL4_VCPUReg::seL4_VCPUReg_SATP,
-    TIMER = sys::seL4_VCPUReg::seL4_VCPUReg_TIMER,
+    SCOUNTEREN = sys::seL4_VCPUReg::seL4_VCPUReg_SCOUNTEREN,
+    SENVCFG = sys::seL4_VCPUReg::seL4_VCPUReg_SENVCFG,
+    TIMECMP = sys::seL4_VCPUReg::seL4_VCPUReg_TIMECMP,
+    TIMEDELTA = sys::seL4_VCPUReg::seL4_VCPUReg_TIMEDELTA,
 }
 
 impl VCpuReg {
